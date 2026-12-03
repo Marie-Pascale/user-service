@@ -1,32 +1,26 @@
-# Sorties de tests generees localement (make coverage)
+# Development environment's generated test output (make coverage)
 coverage.out
 coverage.html
 
-# Dossier de build temporaire d'air (hot-reload, voir .air.toml)
+# Temp directory
 tmp/
 
-# Resultats de tests de charge generes localement (voir loadtest/README.md)
+# Load test results when generated locally (see loadtest/README.md)
 loadtest/results.bin
 loadtest/*.json
 loadtest/*.html
 
-# Binaires compiles, au cas ou
+# Binaires compiles (just in case)
 *.exe
 *.dll
 *.so
 *.dylib
 
-# Fichiers d'environnement locaux (a ne jamais committer : secrets, mots
-# de passe reels en dehors du contexte docker-compose de developpement)
+# Never commit these for security reasons
 .env
 .env.local
 
-# Fichiers specifiques a certains editeurs/OS
+# IDE/OS files
 .DS_Store
 .vscode/
 .idea/
-
-# NOTE : go.sum n'est PAS ignore, volontairement. C'est un fichier de
-# verrouillage des dependances (comme package-lock.json ou Cargo.lock) --
-# il doit etre commite pour garantir que tout le monde (et la CI) utilise
-# exactement les memes versions de dependances.
