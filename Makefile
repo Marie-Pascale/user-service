@@ -2,13 +2,13 @@
 
 .DEFAULT_GOAL := help
 
+-include Kube.mk
+
 EXEC := docker compose exec api
 DB_URL := postgres://usagers:usagers_pwd@db:5432/usagers_db?sslmode=disable
 
 help: ## Display this list of commands
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
-		| sort \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+	@awk 'BEGIN {FS = ":.*?## "} /^[a-zA-Z0-9_.\/-]+:.*?## / {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST) | sort
 
 ## Container ------------------------------------------------------------
 

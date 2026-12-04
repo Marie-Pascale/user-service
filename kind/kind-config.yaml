@@ -1,31 +1,12 @@
-# =============================================================================
-# kind-config.yaml — configuration du cluster kind local
-# =============================================================================
-# kind = "Kubernetes IN Docker" : chaque "nœud" du cluster est en fait un
-# conteneur Docker sur ton poste. Pratique pour apprendre sans cloud.
-#
-# Utilisation :
-#   kind create cluster --config kind/kind-config.yaml --name user-service
-# =============================================================================
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 
 nodes:
-  # Le nœud "control-plane" héberge le cerveau de Kubernetes (API server,
-  # scheduler, etc.).
   - role: control-plane
-    # Par défaut, un cluster kind est isolé : ton navigateur / curl ne peut pas
-    # atteindre les services à l'intérieur. extraPortMappings ouvre un tunnel :
-    #   localhost:8080 (ton poste) -> port 30080 du conteneur-nœud kind.
-    # Le port 30080 correspond au "nodePort" du Service défini dans k8s/api.yaml.
-    # Les deux nombres DOIVENT correspondre, sinon curl ne passera pas.
     extraPortMappings:
-      - containerPort: 30080        # port côté cluster (nodePort du Service)
-        hostPort: 8080              # port côté ton poste (http://localhost:8080)
-        listenAddress: "127.0.0.1"  # accessible uniquement depuis ta machine
+      - containerPort: 30080
+        hostPort: 8080
+        listenAddress: "127.0.0.1"
         protocol: TCP
 
-  # Un 2e nœud "worker" : c'est là que les pods applicatifs tournent
-  # normalement. Avoir un worker permet de voir comment Kubernetes répartit
-  # les pods. (Tu peux le supprimer pour un cluster plus léger.)
   - role: worker

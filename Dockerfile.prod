@@ -1,68 +1,31 @@
-# =============================================================================
-# Dockerfile.prod — image "production" du user-service (pour Kubernetes)
-# =============================================================================
-# Pourquoi un 2e Dockerfile ?
-# Ton Dockerfile actuel est fait pour le DÉVELOPPEMENT : il contient Go, gcc,
-# air (hot-reload) et lance `air`, qui recompile le code à chaque changement.
-# Dans Kubernetes, on veut une image petite, rapide à démarrer, qui lance
-# directement le binaire compilé. On garde donc les deux Dockerfiles :
-#   - Dockerfile       -> docker compose (dev)
-#   - Dockerfile.prod  -> Kubernetes (ce fichier)
-#
-# Technique : le "multi-stage build". On utilise une 1re image (avec Go) pour
-# COMPILER, puis on copie seulement le résultat dans une 2e image minuscule.
-# =============================================================================
-
-# ----------------------------- ÉTAPE 1 : build -------------------------------
-# "AS build" donne un nom à cette étape pour pouvoir y faire référence plus bas.
 FROM golang:1.25-alpine AS build
 
 WORKDIR /app
 
-# CGO_ENABLED=0 : produit un binaire 100 % statique (sans dépendance à des
-# bibliothèques C du système). Il pourra donc tourner dans une image alpine
-# vide sans rien d'autre. (Pas besoin de gcc ici, contrairement à `go test -race`.)
 ENV CGO_ENABLED=0
 
-# CLI golang-migrate (le même que dans ton Dockerfile de dev) : on s'en sert
-# dans Kubernetes pour appliquer les migrations au démarrage des pods.
 RUN go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
 
-# On copie d'abord uniquement go.mod / go.sum puis on télécharge les dépendances :
-# tant que ces fichiers ne changent pas, Docker réutilise le cache de cette
-# couche et ne retélécharge rien à chaque modification du code.
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Ensuite seulement, on copie tout le code source et on compile.
 COPY . .
-# -o /out/api : chemin du binaire produit ; ./cmd/api : ton point d'entrée (main.go)
-# -ldflags="-s -w" : retire les infos de debug -> binaire plus petit
 RUN go build -ldflags="-s -w" -o /out/api ./cmd/api
 
-# ----------------------------- ÉTAPE 2 : runtime -----------------------------
-# Image finale : alpine = ~5 Mo. Rien de Go, rien de gcc, juste ce qu'il faut.
 FROM alpine:3.20
 
-# Crée un utilisateur NON-root (uid 10001). Si quelqu'un exploite une faille
-# dans l'API, il n'aura pas les droits root dans le conteneur : bonne pratique.
 RUN adduser -D -u 10001 app
 
 WORKDIR /app
 
-# On récupère uniquement les artefacts utiles depuis l'étape "build".
 COPY --from=build /out/api /app/api
 COPY --from=build /go/bin/migrate /usr/local/bin/migrate
 
-# Fichiers SQL de migration (lus par `migrate`) et spec OpenAPI (servie sur /docs).
 COPY migrations ./migrations
 COPY openapi.yaml ./openapi.yaml
 
-# À partir d'ici, tout tourne avec l'utilisateur non-root.
 USER 10001
 
-# EXPOSE est purement documentaire : il indique que l'app écoute sur 8080.
 EXPOSE 8080
 
-# Lance directement le binaire (pas de hot-reload ici).
 CMD ["/app/api"]

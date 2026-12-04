@@ -1,29 +1,10 @@
-# =============================================================================
-# configmap.yaml — configuration NON sensible de l'application
-# =============================================================================
-# Un ConfigMap est un dictionnaire clé/valeur stocké dans Kubernetes. Les pods
-# peuvent le lire sous forme de variables d'environnement. L'équivalent de la
-# section `environment:` de ton docker-compose.yml.
-#
-# Règle d'or : ConfigMap = infos publiques (origines CORS, niveau de log...).
-#              Secret    = mots de passe, clés d'API (voir le README).
-# =============================================================================
-apiVersion: v1                 # version de l'API Kubernetes pour ce type d'objet
-kind: ConfigMap                # le type d'objet
+apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: user-service-config    # nom référencé par le Deployment (api.yaml)
-  namespace: user-service      # "dossier" logique du cluster où vit l'objet
+  name: user-service-config
+  namespace: user-service
 data:
-  # --- Connexion à la base : parties NON sensibles ---------------------------
-  # Les noms correspondent exactement à ceux lus par ton code Go (getEnv).
-  # DB_HOST = nom du Service Postgres (k8s/postgres.yaml). Kubernetes a son
-  # propre DNS interne : le nom "postgres" pointe vers la base du cluster.
-  # (Dans docker-compose, c'était le nom du service compose, souvent "db".)
   DB_HOST: "postgres"
   DB_PORT: "5432"
-  DB_SSLMODE: "disable"   # OK en local ; à activer en vraie production
-
-  # Ta variable CORS (voir README). Dans docker-compose elle vaut "*" ;
-  # ici on est plus strict : seul un frontend Vite local est autorisé.
-  # Les valeurs d'un ConfigMap sont toujours des chaînes -> guillemets.
+  DB_SSLMODE: "disable"
   CORS_ALLOWED_ORIGINS: "http://localhost:5173"
