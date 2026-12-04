@@ -92,3 +92,6 @@ migrate-version: ensure-up ## Show the current migration version
 
 migrate-create: ensure-up ## Create a new migration: make migrate-create name=migration_name
 	$(EXEC) migrate create -ext sql -dir ./migrations -seq $(name)
+
+health: ## See if the application is up (GET /health)
+	@curl -s http://localhost:8080/health
