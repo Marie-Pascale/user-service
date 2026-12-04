@@ -1,0 +1,97 @@
+# =============================================================================
+# postgres.yaml — base de données PostgreSQL dans le cluster
+# =============================================================================
+# Ce fichier contient 2 objets séparés par "---" :
+#   1. un Service     -> donne une adresse stable ("postgres") à la base
+#   2. un StatefulSet -> lance le pod Postgres avec un disque persistant
+#
+# Pourquoi un StatefulSet et pas un Deployment ? Pour les applications qui ont
+# un ÉTAT (comme une base de données) : le pod garde une identité stable
+# (postgres-0) et son volume de données lui reste attaché s'il redémarre.
+#
+# NOTE : Postgres dans Kubernetes, c'est très bien pour apprendre/tester. En
+# production réelle, on utilise plutôt une base managée (RDS, Cloud SQL...).
+# =============================================================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres               # <- le nom DNS interne : "postgres" (ou
+  namespace: user-service      #    postgres.user-service.svc). C'est ce nom
+                               #    qui apparaît dans DATABASE_URL.
+spec:
+  # Pas de "type" -> ClusterIP par défaut : accessible UNIQUEMENT depuis
+  # l'intérieur du cluster (la base n'est pas exposée à l'extérieur).
+  selector:
+    app: postgres              # envoie le trafic vers les pods ayant ce label
+  ports:
+    - port: 5432               # port du Service
+      targetPort: 5432         # port du conteneur
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: user-service
+spec:
+  serviceName: postgres        # doit correspondre au Service ci-dessus
+  replicas: 1                  # une seule instance (pas de réplication ici)
+  selector:
+    matchLabels:
+      app: postgres            # "je gère les pods qui ont ce label"
+  template:                    # modèle des pods à créer
+    metadata:
+      labels:
+        app: postgres          # doit correspondre au selector ci-dessus
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+
+          # Récupère POSTGRES_USER, POSTGRES_PASSWORD et POSTGRES_DB depuis le
+          # Secret "user-service-db" (créé à part, voir README). L'image
+          # officielle postgres lit ces 3 variables pour initialiser la base.
+          envFrom:
+            - secretRef:
+                name: user-service-db
+          env:
+            # Postgres refuse de démarrer si son dossier de données contient
+            # "lost+found" (présent à la racine d'un volume formaté). On
+            # utilise donc un sous-dossier.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+          volumeMounts:
+            - name: data                       # nom du volume défini plus bas
+              mountPath: /var/lib/postgresql/data
+
+          # Limites de ressources : "requests" = ce que le pod réserve,
+          # "limits" = plafond à ne pas dépasser. (m = millième de CPU)
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+
+          # readinessProbe : "ce pod est-il prêt à recevoir du trafic ?"
+          # Tant que pg_isready échoue, le Service n'envoie rien à ce pod.
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 5   # attend 5 s avant le 1er test
+            periodSeconds: 5         # puis teste toutes les 5 s
+
+  # volumeClaimTemplates : demande automatiquement un disque persistant (PVC)
+  # pour chaque pod. kind fournit une "StorageClass" par défaut qui crée le
+  # disque sur ton poste. Les données survivent à un redémarrage du pod
+  # (mais pas à la suppression du cluster kind).
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]   # monté en lecture/écriture par 1 nœud
+        resources:
+          requests:
+            storage: 1Gi

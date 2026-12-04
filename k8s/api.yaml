@@ -1,0 +1,125 @@
+# =============================================================================
+# api.yaml — ton user-service (Go)
+# =============================================================================
+# 2 objets :
+#   1. Deployment -> décrit COMMENT lancer les pods de l'API (image, variables,
+#                    sondes de santé...) et combien en garder en vie.
+#   2. Service    -> point d'entrée réseau stable devant ces pods.
+#
+# Les pods sont éphémères (ils peuvent mourir et être recréés avec une autre
+# IP). Le Service, lui, a une adresse fixe et répartit le trafic entre les pods.
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+  namespace: user-service
+spec:
+  replicas: 2                   # Kubernetes maintient 2 pods identiques en vie.
+                                # Essaie : kubectl delete pod <nom> -> il est recréé !
+  selector:
+    matchLabels:
+      app: user-service         # le Deployment gère les pods portant ce label
+  template:                     # modèle des pods
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      # ---------------------------------------------------------------------
+      # initContainers : conteneurs qui s'exécutent AVANT le conteneur
+      # principal, un par un, et doivent réussir pour que le pod démarre.
+      # Ici : appliquer les migrations SQL (équivalent de `make migrate-up`).
+      # Si Postgres n'est pas encore prêt, la commande échoue, Kubernetes la
+      # relance automatiquement jusqu'à ce que ça passe. Pratique !
+      # (Si 2 pods migrent en même temps, golang-migrate pose un verrou en base
+      # pour éviter les conflits.)
+      # ---------------------------------------------------------------------
+      initContainers:
+        - name: migrate
+          image: user-service:local
+          imagePullPolicy: IfNotPresent
+          # $(DB_*) est remplacé par Kubernetes avec la variable
+          # d'environnement du même nom (fournie par envFrom ci-dessous).
+          command: ["migrate"]
+          args:
+            - -path
+            - /app/migrations
+            - -database
+            - $(DB_HOST)
+            - $(DB_PORT)
+            - $(DB_USER)
+            - $(DB_PASSWORD)
+            - $(DB_NAME)
+            - $(DB_SSLMODE)
+            - up
+          envFrom:
+            - secretRef:
+                name: user-service-db
+
+      containers:
+        - name: api
+          # Image construite localement avec Dockerfile.prod, puis chargée dans
+          # kind via `kind load docker-image`.
+          # IMPORTANT : on évite le tag ":latest" car Kubernetes tenterait alors
+          # de la télécharger sur internet (pull) et échouerait.
+          image: user-service:local
+          # IfNotPresent : "utilise l'image déjà présente sur le nœud, ne la
+          # télécharge que si elle est absente".
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+
+          # envFrom injecte TOUTES les clés d'un ConfigMap / Secret comme
+          # variables d'environnement dans le conteneur.
+          envFrom:
+            - configMapRef:
+                name: user-service-config   # -> CORS_ALLOWED_ORIGINS
+            - secretRef:
+                name: user-service-db       # -> DB_*, POSTGRES_*
+          # ⚠️ À VÉRIFIER : j'ai supposé que ton app lit DB_*. Regarde
+          # `environment:` dans ton docker-compose.yml. Si ton app utilise
+          # d'autres noms (DB_HOST, DB_USER...), adapte les clés du Secret
+          # (README) et/ou ajoute-les ici avec `env:`.
+
+          # Ressources : voir postgres.yaml pour l'explication.
+          resources:
+            requests: { cpu: 50m,  memory: 64Mi }
+            limits:   { cpu: 250m, memory: 256Mi }
+
+          # readinessProbe : tant qu'elle échoue, le pod ne reçoit pas de
+          # trafic (utile au démarrage et pendant les mises à jour).
+          # On utilise ta route GET /health.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+
+          # livenessProbe : "le pod est-il toujours vivant ?" Si elle échoue
+          # plusieurs fois de suite, Kubernetes REDÉMARRE le conteneur.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+  namespace: user-service
+spec:
+  # NodePort : ouvre un port sur chaque nœud du cluster. Combiné au
+  # extraPortMappings de kind-config.yaml, ça rend l'API accessible depuis ton
+  # poste. Chemin complet d'une requête :
+  #   curl localhost:8080 -> nœud kind :30080 -> Service :80 -> pod :8080
+  # (Dans un vrai cluster cloud, on utiliserait un Ingress ou un LoadBalancer.)
+  type: NodePort
+  selector:
+    app: user-service           # envoie le trafic aux pods de l'API
+  ports:
+    - port: 80                  # port du Service à l'intérieur du cluster
+      targetPort: 8080          # port du conteneur (ton API)
+      nodePort: 30080           # port ouvert sur le nœud (plage 30000-32767)

@@ -1,0 +1,20 @@
+# =============================================================================
+# configmap.yaml — configuration NON sensible de l'application
+# =============================================================================
+# Un ConfigMap est un dictionnaire clé/valeur stocké dans Kubernetes. Les pods
+# peuvent le lire sous forme de variables d'environnement. L'équivalent de la
+# section `environment:` de ton docker-compose.yml.
+#
+# Règle d'or : ConfigMap = infos publiques (origines CORS, niveau de log...).
+#              Secret    = mots de passe, clés d'API (voir le README).
+# =============================================================================
+apiVersion: v1                 # version de l'API Kubernetes pour ce type d'objet
+kind: ConfigMap                # le type d'objet
+metadata:
+  name: user-service-config    # nom référencé par le Deployment (api.yaml)
+  namespace: user-service      # "dossier" logique du cluster où vit l'objet
+data:
+  # Ta variable CORS (voir README). Dans docker-compose elle vaut "*" ;
+  # ici on est plus strict : seul un frontend Vite local est autorisé.
+  # Les valeurs d'un ConfigMap sont toujours des chaînes -> guillemets.
+  CORS_ALLOWED_ORIGINS: "http://localhost:5173"

@@ -1,0 +1,16 @@
+# Dossier des plugins téléchargés par `terraform init`
+.terraform/
+
+# STATE : contient l'état réel de l'infra ET des valeurs sensibles en clair
+# (dont le mot de passe de la base). Ne JAMAIS le committer.
+*.tfstate
+*.tfstate.*
+
+# kubeconfig : contient les certificats d'accès au cluster
+kubeconfig
+
+# Fichiers de variables locaux (peuvent contenir des secrets)
+*.tfvars
+
+# À COMMITTER (ne pas ignorer) : .terraform.lock.hcl -> verrouille les versions
+# des providers pour que tout le monde utilise les mêmes.
