@@ -78,6 +78,20 @@ To also delete the database data:
 docker compose down -v
 ```
 
+## Kubernetes deployment (alternative to Docker Compose)
+
+For a Kubernetes-based deployment, see the [infrastructure guide](./README-INFRA.md).
+It walks through building the production image and deploying the API and
+PostgreSQL to a local [kind](https://kind.sigs.k8s.io/) cluster, either directly
+with `kubectl` or with Terraform to create the cluster and its initial
+configuration.
+
+Docker Compose remains the simplest option for local development. The kind
+setup is a learning and local testing environment, not a production-ready
+deployment: before using these manifests in production, adapt them to your
+Kubernetes provider and provide production-grade secret management, persistent
+storage, ingress, and operational monitoring.
+
 ## Tests
 
 All commands below run **inside the Docker container**, not on your machine, so you do not need to install Go locally to run them (only if you want your IDE to provide assistance while editing files). If the containers are not running, `make` starts them in detached mode before executing the command.
