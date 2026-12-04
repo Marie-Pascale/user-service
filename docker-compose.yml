@@ -13,9 +13,6 @@ services:
       DB_PASSWORD: usagers_pwd
       DB_NAME: usagers_db
       DB_SSLMODE: disable
-      # Liste d'origines separees par des virgules, ou "*" pour tout
-      # autoriser (pratique en dev local, a restreindre en production).
-      # Voir internal/infrastructure/http/cors_middleware.go
       CORS_ALLOWED_ORIGINS: "*"
     volumes:
       - .:/app
@@ -48,9 +45,6 @@ services:
     build:
       context: ./loadtest
     container_name: usagers-loadtest
-    # "profiles" exclut ce service de "docker compose up" (et donc de
-    # "make up") -- il ne demarre que sur demande explicite via
-    # "docker compose run", jamais comme service de fond.
     profiles: ["tools"]
     volumes:
       - ./loadtest:/loadtest
