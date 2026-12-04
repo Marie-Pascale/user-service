@@ -26,10 +26,11 @@ développement continue comme avant.
 
 ## ⚠️ À vérifier avant de commencer
 
-1. **Les variables d'environnement.** J'ai supposé que ton app lit `DATABASE_URL`
-   et `CORS_ALLOWED_ORIGINS`. Compare avec la section `environment:` de ton
-   `docker-compose.yml` et adapte si besoin (`k8s/api.yaml`, `k8s/configmap.yaml`
-   et le Secret).
+1. **Les variables d'environnement.** Elles suivent ton code Go : `DB_HOST`,
+   `DB_PORT`, `DB_SSLMODE` (ConfigMap, non sensibles) et `DB_USER`, `DB_PASSWORD`,
+   `DB_NAME` (Secret). Si ton app lit d'autres variables (par ex. `JWT_SECRET`),
+   ajoute-les au ConfigMap ou au Secret. Compare avec la section `environment:`
+   de ton `docker-compose.yml`.
 2. **Le port 8080** de ton poste doit être libre : lance `docker compose down`
    avant de commencer.
 3. Le fichier `openapi.yaml` est copié dans l'image (pour `/docs`). Si ton code
@@ -63,10 +64,9 @@ kubectl create namespace user-service
 # 5. Créer le Secret (mot de passe de la base) — jamais dans un fichier versionné !
 DB_PASSWORD=$(openssl rand -hex 12)
 kubectl -n user-service create secret generic user-service-db \
-  --from-literal=POSTGRES_USER=userservice \
-  --from-literal=POSTGRES_PASSWORD="$DB_PASSWORD" \
-  --from-literal=POSTGRES_DB=userservice \
-  --from-literal=DATABASE_URL="postgres://userservice:${DB_PASSWORD}@postgres:5432/userservice?sslmode=disable"
+  --from-literal=DB_USER=userservice \
+  --from-literal=DB_PASSWORD="$DB_PASSWORD" \
+  --from-literal=DB_NAME=userservice
 
 # 6. Déployer l'application
 kubectl apply -f k8s/
@@ -143,8 +143,9 @@ cd terraform && terraform destroy           # chemin B
 | Symptôme | Cause probable |
 |---|---|
 | `ErrImagePull` / `ImagePullBackOff` | Image non chargée : refais `kind load docker-image ...` (et vérifie que le tag n'est pas `latest`) |
-| Pod en `CrashLoopBackOff` | `kubectl logs` : souvent une variable d'environnement mal nommée |
-| Pod bloqué en `Init:Error` ou `Init:CrashLoopBackOff` | `kubectl logs <pod> -c migrate` : Postgres pas encore prêt (réessaie seul) ou `DATABASE_URL` incorrecte |
+| Pod en `CrashLoopBackOff` | `kubectl logs` : souvent une variable d'environnement manquante ou mal nommée |
+| `CreateContainerConfigError` | Une clé du Secret/ConfigMap n'existe pas : `kubectl describe pod` indique laquelle |
+| Pod bloqué en `Init:Error` ou `Init:CrashLoopBackOff` | `kubectl logs <pod> -c migrate` : Postgres pas encore prêt (réessaie seul) ou variables `DB_*` incorrectes |
 | `curl localhost:8080` refusé | Port 8080 déjà pris au moment de créer le cluster, ou `docker compose` encore actif |
 | `secret "user-service-db" not found` | Étape 5 oubliée (chemin A) ou `terraform apply` non exécuté (chemin B) |
 

@@ -17,7 +17,7 @@ kind: Service
 metadata:
   name: postgres               # <- le nom DNS interne : "postgres" (ou
   namespace: user-service      #    postgres.user-service.svc). C'est ce nom
-                               #    qui apparaît dans DATABASE_URL.
+                               #    que ton app utilise via DB_HOST.
 spec:
   # Pas de "type" -> ClusterIP par défaut : accessible UNIQUEMENT depuis
   # l'intérieur du cluster (la base n'est pas exposée à l'extérieur).
@@ -49,13 +49,28 @@ spec:
           ports:
             - containerPort: 5432
 
-          # Récupère POSTGRES_USER, POSTGRES_PASSWORD et POSTGRES_DB depuis le
-          # Secret "user-service-db" (créé à part, voir README). L'image
-          # officielle postgres lit ces 3 variables pour initialiser la base.
-          envFrom:
-            - secretRef:
-                name: user-service-db
           env:
+            # L'image officielle postgres initialise la base à partir des
+            # variables POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB.
+            # Ton app, elle, lit DB_USER / DB_PASSWORD / DB_NAME. Pour n'avoir
+            # qu'UNE source de vérité, le Secret "user-service-db" contient les
+            # clés DB_*, et on les "renomme" ici avec secretKeyRef :
+            #   variable POSTGRES_USER <- clé DB_USER du Secret, etc.
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: user-service-db
+                  key: DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: user-service-db
+                  key: DB_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: user-service-db
+                  key: DB_NAME
             # Postgres refuse de démarrer si son dossier de données contient
             # "lost+found" (présent à la racine d'un volume formaté). On
             # utilise donc un sous-dossier.

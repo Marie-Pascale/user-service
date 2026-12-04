@@ -38,23 +38,23 @@ spec:
         - name: migrate
           image: user-service:local
           imagePullPolicy: IfNotPresent
-          # $(DB_*) est remplacé par Kubernetes avec la variable
-          # d'environnement du même nom (fournie par envFrom ci-dessous).
+          # Le CLI migrate attend une URL de connexion unique, alors que ton
+          # app utilise des variables séparées (DB_HOST, DB_USER...). On
+          # assemble donc l'URL ici : $(NOM) est remplacé par Kubernetes avec
+          # la valeur de la variable d'environnement du même nom (fournies par
+          # envFrom ci-dessous).
           command: ["migrate"]
           args:
             - -path
             - /app/migrations
             - -database
-            - $(DB_HOST)
-            - $(DB_PORT)
-            - $(DB_USER)
-            - $(DB_PASSWORD)
-            - $(DB_NAME)
-            - $(DB_SSLMODE)
+            - postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSLMODE)
             - up
           envFrom:
+            - configMapRef:
+                name: user-service-config   # -> DB_HOST, DB_PORT, DB_SSLMODE
             - secretRef:
-                name: user-service-db
+                name: user-service-db       # -> DB_USER, DB_PASSWORD, DB_NAME
 
       containers:
         - name: api
@@ -73,13 +73,12 @@ spec:
           # variables d'environnement dans le conteneur.
           envFrom:
             - configMapRef:
-                name: user-service-config   # -> CORS_ALLOWED_ORIGINS
+                name: user-service-config   # -> DB_HOST, DB_PORT, DB_SSLMODE,
+                                            #    CORS_ALLOWED_ORIGINS
             - secretRef:
-                name: user-service-db       # -> DB_*, POSTGRES_*
-          # ⚠️ À VÉRIFIER : j'ai supposé que ton app lit DB_*. Regarde
-          # `environment:` dans ton docker-compose.yml. Si ton app utilise
-          # d'autres noms (DB_HOST, DB_USER...), adapte les clés du Secret
-          # (README) et/ou ajoute-les ici avec `env:`.
+                name: user-service-db       # -> DB_USER, DB_PASSWORD, DB_NAME
+          # Résultat : ton code Go retrouve exactement les 6 variables DB_*
+          # lues par getEnv(...), sans aucune valeur par défaut utilisée.
 
           # Ressources : voir postgres.yaml pour l'explication.
           resources:

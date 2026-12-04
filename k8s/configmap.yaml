@@ -14,6 +14,15 @@ metadata:
   name: user-service-config    # nom référencé par le Deployment (api.yaml)
   namespace: user-service      # "dossier" logique du cluster où vit l'objet
 data:
+  # --- Connexion à la base : parties NON sensibles ---------------------------
+  # Les noms correspondent exactement à ceux lus par ton code Go (getEnv).
+  # DB_HOST = nom du Service Postgres (k8s/postgres.yaml). Kubernetes a son
+  # propre DNS interne : le nom "postgres" pointe vers la base du cluster.
+  # (Dans docker-compose, c'était le nom du service compose, souvent "db".)
+  DB_HOST: "postgres"
+  DB_PORT: "5432"
+  DB_SSLMODE: "disable"   # OK en local ; à activer en vraie production
+
   # Ta variable CORS (voir README). Dans docker-compose elle vaut "*" ;
   # ici on est plus strict : seul un frontend Vite local est autorisé.
   # Les valeurs d'un ConfigMap sont toujours des chaînes -> guillemets.

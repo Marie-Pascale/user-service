@@ -113,16 +113,19 @@ resource "kubernetes_namespace_v1" "app" {
 # ----------------------------------------------------------------------------
 # Pas de mot de passe écrit en dur dans le code : il est généré une fois et
 # conservé dans le "state" Terraform (voir la note de sécurité dans le README).
+# "special = false" ci-dessous : le mot de passe est assemblé dans une URL par
+# la commande migrate (voir k8s/api.yaml), où les caractères spéciaux
+# (@, :, /, ?) casseraient l'URL.
 resource "random_password" "db" {
   length  = 24
-  special = false   # pas de caractères spéciaux : le mot de passe est inséré
-                    # dans une URL (DATABASE_URL) où ils poseraient problème.
+  special = false   # lettres et chiffres uniquement (voir la note ci-dessus)
 }
 
 # ----------------------------------------------------------------------------
 # 5) Le Secret Kubernetes
 # ----------------------------------------------------------------------------
-# Lu par k8s/postgres.yaml et k8s/api.yaml (via secretRef : user-service-db).
+# Lu par k8s/postgres.yaml (secretKeyRef) et k8s/api.yaml (secretRef), sous le
+# nom "user-service-db".
 # Les clés ci-dessous deviennent des variables d'environnement dans les pods.
 resource "kubernetes_secret_v1" "db" {
   metadata {
@@ -131,14 +134,13 @@ resource "kubernetes_secret_v1" "db" {
   }
 
   # Terraform encode lui-même les valeurs en base64.
+  # Les noms de clés sont ceux lus par ton code Go (DB_USER, DB_PASSWORD,
+  # DB_NAME). Les autres (DB_HOST, DB_PORT, DB_SSLMODE) ne sont pas
+  # sensibles : elles sont dans k8s/configmap.yaml.
   data = {
-    POSTGRES_USER     = var.db_user
-    POSTGRES_PASSWORD = random_password.db.result
-    POSTGRES_DB       = var.db_name
-
-    # URL de connexion complète. "postgres" = nom du Service défini dans
-    # k8s/postgres.yaml. ${...} insère la valeur d'une variable/ressource.
-    DATABASE_URL = "postgres://${var.db_user}:${random_password.db.result}@postgres:5432/${var.db_name}?sslmode=disable"
+    DB_USER     = var.db_user
+    DB_PASSWORD = random_password.db.result
+    DB_NAME     = var.db_name
   }
 
   type = "Opaque"   # type "générique" de Secret
