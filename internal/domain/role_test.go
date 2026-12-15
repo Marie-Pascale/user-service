@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -24,7 +25,7 @@ func TestNewRole(t *testing.T) {
 
 	t.Run("rejects an empty name", func(t *testing.T) {
 		_, err := NewRole("1", "", "description")
-		if err != ErrEmptyRoleName {
+		if !errors.Is(err, ErrEmptyRoleName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyRoleName)
 		}
 	})
@@ -78,7 +79,7 @@ func TestRole_UpdateDetails(t *testing.T) {
 		r, _ := NewRole("1", "support-agent", "")
 
 		err := r.UpdateDetails("", "description")
-		if err != ErrEmptyRoleName {
+		if !errors.Is(err, ErrEmptyRoleName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyRoleName)
 		}
 		if r.Name != "support-agent" {

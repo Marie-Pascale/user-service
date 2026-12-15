@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestNewPermission(t *testing.T) {
 	tests := []struct {
@@ -19,7 +22,7 @@ func TestNewPermission(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p, err := NewPermission("1", tt.serviceID, tt.key, "description")
 
-			if err != tt.wantErr {
+			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("error = %v, want %v", err, tt.wantErr)
 			}
 			if tt.wantErr != nil {

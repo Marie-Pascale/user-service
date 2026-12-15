@@ -20,7 +20,7 @@ func TestPostgresServiceRepository_CreateAndVerify(t *testing.T) {
 	ctx := context.Background()
 	repo := NewPostgresServiceRepository(pool)
 
-	svc, plainKey, err := domain.NewService(domain.NewID(), "orders-service", "gere les commandes")
+	svc, plainKey, err := domain.NewService(domain.NewID(), "orders-service", "manage commands")
 	if err != nil {
 		t.Fatalf("setup: %v", err)
 	}

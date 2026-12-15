@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -24,7 +25,7 @@ func TestNewGroup(t *testing.T) {
 
 	t.Run("rejects an empty name", func(t *testing.T) {
 		_, err := NewGroup("1", "", "")
-		if err != ErrEmptyGroupName {
+		if !errors.Is(err, ErrEmptyGroupName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyGroupName)
 		}
 	})
@@ -90,7 +91,7 @@ func TestGroup_UpdateDetails(t *testing.T) {
 		g, _ := NewGroup("1", "support-team", "")
 
 		err := g.UpdateDetails("", "description")
-		if err != ErrEmptyGroupName {
+		if !errors.Is(err, ErrEmptyGroupName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyGroupName)
 		}
 	})
