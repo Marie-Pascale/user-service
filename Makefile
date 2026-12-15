@@ -95,3 +95,9 @@ migrate-create: ensure-up ## Create a new migration: make migrate-create name=mi
 
 health: ## See if the application is up (GET /health)
 	@curl -s http://localhost:8080/health
+
+lint: ## Launch linter golangci-lint
+	docker run --rm -v "$(PWD)":/app -w /app golangci/golangci-lint:latest golangci-lint run
+
+vulncheck: ## Check for known vulnerabilities (govulncheck)
+	docker run --rm -v "$(PWD)":/app -w /app golang:latest go run golang.org/x/vuln/cmd/govulncheck@latest ./...
