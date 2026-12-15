@@ -1,13 +1,14 @@
 package domain
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
 
 func TestNewService(t *testing.T) {
 	t.Run("creates a valid service with an API key", func(t *testing.T) {
-		svc, plainKey, err := NewService("1", "orders-service", "gere les commandes")
+		svc, plainKey, err := NewService("1", "orders-service", "manage commands")
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
@@ -33,7 +34,7 @@ func TestNewService(t *testing.T) {
 
 	t.Run("rejects an empty name", func(t *testing.T) {
 		_, _, err := NewService("1", "", "description")
-		if err != ErrEmptyServiceName {
+		if !errors.Is(err, ErrEmptyServiceName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyServiceName)
 		}
 	})
@@ -111,7 +112,7 @@ func TestService_UpdateDetails(t *testing.T) {
 		svc, _, _ := NewService("1", "orders-service", "")
 
 		err := svc.UpdateDetails("", "description")
-		if err != ErrEmptyServiceName {
+		if !errors.Is(err, ErrEmptyServiceName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyServiceName)
 		}
 	})

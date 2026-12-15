@@ -45,7 +45,7 @@ func TestRegisterUserUseCase_ExecuteLocal(t *testing.T) {
 		uc, users, _ := newTestRegisterUserUseCase()
 
 		_, err := uc.ExecuteLocal(context.Background(), "Alice", "alice@example.com", "")
-		if err != domain.ErrEmptyPassword {
+		if !errors.Is(err, domain.ErrEmptyPassword) {
 			t.Fatalf("error = %v, want %v", err, domain.ErrEmptyPassword)
 		}
 
@@ -64,7 +64,7 @@ func TestRegisterUserUseCase_ExecuteLocal(t *testing.T) {
 		}
 
 		_, err = uc.ExecuteLocal(context.Background(), "Alice Bis", "alice@example.com", "autre-mdp")
-		if err != ErrEmailAlreadyUsed {
+		if !errors.Is(err, ErrEmailAlreadyUsed) {
 			t.Fatalf("error = %v, want %v", err, ErrEmailAlreadyUsed)
 		}
 

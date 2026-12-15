@@ -15,7 +15,7 @@ func setupUserForAuth(t *testing.T, repo *fakeUserRepo) *domain.User {
 		t.Fatalf("setup: %v", err)
 	}
 	if err := repo.Create(context.Background(), u); err != nil {
-		t.Fatalf("persistance: %v", err)
+		t.Fatalf("persistence: %v", err)
 	}
 	return u
 }

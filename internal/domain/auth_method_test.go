@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 type fakeHasher struct{}
 
@@ -30,14 +33,14 @@ func TestNewLocalAuthMethod(t *testing.T) {
 
 	t.Run("rejects an empty userID", func(t *testing.T) {
 		_, err := NewLocalAuthMethod("1", "", "s3cret", hasher)
-		if err != ErrEmptyUserID {
+		if !errors.Is(err, ErrEmptyUserID) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyUserID)
 		}
 	})
 
 	t.Run("rejects an empty password", func(t *testing.T) {
 		_, err := NewLocalAuthMethod("1", "user-1", "", hasher)
-		if err != ErrEmptyPassword {
+		if !errors.Is(err, ErrEmptyPassword) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyPassword)
 		}
 	})
@@ -56,14 +59,14 @@ func TestNewOAuthMethod(t *testing.T) {
 
 	t.Run("rejects an invalid provider", func(t *testing.T) {
 		_, err := NewOAuthMethod("1", "user-1", ProviderLocal, "abc")
-		if err != ErrInvalidProvider {
+		if !errors.Is(err, ErrInvalidProvider) {
 			t.Errorf("error = %v, want %v", err, ErrInvalidProvider)
 		}
 	})
 
 	t.Run("rejects an empty providerUserID", func(t *testing.T) {
 		_, err := NewOAuthMethod("1", "user-1", ProviderGoogle, "")
-		if err != ErrEmptyProviderUserID {
+		if !errors.Is(err, ErrEmptyProviderUserID) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyProviderUserID)
 		}
 	})

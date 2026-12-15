@@ -162,7 +162,7 @@ func TestUser_UpdateProfile(t *testing.T) {
 		u, _ := NewUser("1", "Alice", "alice@example.com")
 
 		err := u.UpdateProfile("", "nouveau@example.com")
-		if err != ErrEmptyName {
+		if !errors.Is(err, ErrEmptyName) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyName)
 		}
 		if u.Name != "Alice" {
@@ -174,7 +174,7 @@ func TestUser_UpdateProfile(t *testing.T) {
 		u, _ := NewUser("1", "Alice", "alice@example.com")
 
 		err := u.UpdateProfile("Alice", "not-an-email")
-		if err != ErrInvalidEmail {
+		if !errors.Is(err, ErrInvalidEmail) {
 			t.Errorf("error = %v, want %v", err, ErrInvalidEmail)
 		}
 	})

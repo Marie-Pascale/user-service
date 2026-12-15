@@ -13,8 +13,12 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	}
 }
 
-func decodeJSON(r *http.Request, dst any) error {
-	defer r.Body.Close()
+func decodeJSON(r *http.Request, dst any) (err error) {
+	defer func() {
+		if closeErr := r.Body.Close(); err == nil {
+			err = closeErr
+		}
+	}()
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	return dec.Decode(dst)

@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -21,7 +22,7 @@ func main() {
 
 	pool, err := repository.NewPool(ctx, repository.ConfigFromEnv())
 	if err != nil {
-		log.Fatalf("connexion a la base de donnees: %v", err)
+		log.Fatalf("database connection: %v", err)
 	}
 	defer pool.Close()
 
@@ -63,19 +64,19 @@ func main() {
 	cors := httpapi.NewCORSMiddleware(strings.Split(getEnv("CORS_ALLOWED_ORIGINS", "*"), ","))
 	handler := cors.Wrap(mux)
 
-	port := os.Getenv("APP_PORT")
-	if port == "" {
-		port = "8080"
+	port, err := strconv.Atoi(getEnv("APP_PORT", "8080"))
+	if err != nil || port < 1 || port > 65535 {
+		log.Fatal("invalid APP_PORT: expected an integer between 1 and 65535")
 	}
 
 	srv := &http.Server{
-		Addr:         ":" + port,
+		Addr:         ":" + strconv.Itoa(port),
 		Handler:      handler,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 10 * time.Second,
 	}
 
-	log.Printf("Serveur demarre sur le port %s", port)
+	log.Printf("Server started on port %d", port)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}

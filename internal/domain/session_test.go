@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -40,19 +41,19 @@ func TestNewSession(t *testing.T) {
 
 	t.Run("rejects an empty userID", func(t *testing.T) {
 		_, _, err := NewSession("1", "", "203.0.113.1", "Mozilla/5.0", time.Hour)
-		if err != ErrEmptyUserID {
+		if !errors.Is(err, ErrEmptyUserID) {
 			t.Errorf("error = %v, want %v", err, ErrEmptyUserID)
 		}
 	})
 
 	t.Run("rejects a zero or negative TTL", func(t *testing.T) {
 		_, _, err := NewSession("1", "user-1", "203.0.113.1", "Mozilla/5.0", 0)
-		if err != ErrInvalidTTL {
+		if !errors.Is(err, ErrInvalidTTL) {
 			t.Errorf("error = %v, want %v", err, ErrInvalidTTL)
 		}
 
 		_, _, err = NewSession("1", "user-1", "203.0.113.1", "Mozilla/5.0", -time.Hour)
-		if err != ErrInvalidTTL {
+		if !errors.Is(err, ErrInvalidTTL) {
 			t.Errorf("error = %v, want %v", err, ErrInvalidTTL)
 		}
 	})
