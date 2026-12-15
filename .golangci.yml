@@ -1,0 +1,22 @@
+version: "2"
+
+linters:
+  # Default linters (errcheck, govet, ineffassign, staticcheck, unused)
+  enable:
+    - gosec
+    - bodyclose
+    - errorlint
+    - misspell
+  settings:
+    gosec:
+      excludes:
+        - G101 # frequent false positive containing "password" or "token"
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - gosec
+
+run:
+  build-tags:
+    - integration
