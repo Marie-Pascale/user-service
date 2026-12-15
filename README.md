@@ -8,7 +8,7 @@ This project was developed with assistance from Claude and GitHub Copilot, under
 
 ## Project structure
 
-```
+```directory-tree
 .
 ├── cmd/api/main.go       # Application entry point
 ├── internal/
@@ -28,6 +28,7 @@ This project was developed with assistance from Claude and GitHub Copilot, under
 ```bash
 make
 ```
+
 (or `make help`, which is equivalent) lists all `Makefile` targets with their descriptions. The list is generated automatically from the `## ...` comments following each target, so there is no need to maintain it manually: just add `## description` after a new target and it will appear in the menu.
 
 **After modifying the `Dockerfile`** (adding a system dependency or installing a new tool, for example), explicitly run `make rebuild`. `ensure-up` (a dependency of most targets) only rebuilds the image if the `api` container is **not already running**. If it is already running with an outdated image, it keeps using that image and will not rebuild it automatically.
@@ -37,12 +38,15 @@ make
 **Required before the very first `make up`** (only if `go.sum` does not exist in the project yet): generate it using one of the following methods.
 
 **Without Go installed locally** — using Docker:
+
 ```bash
 make mod-tidy
 ```
+
 This works even if `go.sum` does not exist yet: `docker-compose.yml` mounts the project directory as a volume (`.:/app`), so anything `go mod tidy` writes *inside* the container (such as `go.sum`) appears directly on your machine, just like `coverage.html`.
 
 **With Go installed locally**:
+
 ```bash
 go mod tidy
 ```
@@ -96,7 +100,8 @@ storage, ingress, and operational monitoring.
 
 All commands below run **inside the Docker container**, not on your machine, so you do not need to install Go locally to run them (only if you want your IDE to provide assistance while editing files). If the containers are not running, `make` starts them in detached mode before executing the command.
 
-**Unit tests**
+### Unit tests
+
 ```bash
 make test              # run all tests (fast, does not touch the database)
 make test-verbose      # show details for each test case
@@ -104,25 +109,30 @@ make coverage          # generate a coverage report (coverage.html, available on
 make race               # run with the race detector
 ```
 
-**Integration tests** (against a real Postgres database)
+### Integration tests (against a real Postgres database)
+
 ```bash
 make test-integration   # apply migrations, then run tests tagged "integration"
 ```
+
 These tests use a Go [build tag](https://pkg.go.dev/go/build#hdr-Build_Constraints) (`//go:build integration`) to keep them separate from unit tests. `go test ./...` does not run them; you must explicitly pass `-tags=integration`.
 
-**Benchmarks** (code-level performance)
+### Benchmarks (code-level performance)
+
 ```bash
 make bench
 ```
 
-**Load tests** (API performance under concurrent requests)
+### Load tests (API performance under concurrent requests)
 
 See [`loadtest/README.md`](./loadtest/README.md). They run in a dedicated Docker container (with a pinned `vegeta` version), so no local installation is required, just like for unit tests.
+
 ```bash
 make load-test-health
 ```
 
-**Other useful commands**
+### Other useful commands
+
 ```bash
 make shell    # open a shell in the api container for manual debugging
 make down     # stop the containers
@@ -150,7 +160,7 @@ Automated integration tests (`make test-integration`) clean up differently: `Tes
 ## Domain entities
 
 | Entity | Purpose |
-|---|---|
+| --- | --- |
 | `User` | A user (identity, without authentication) |
 | `AuthMethod` | An authentication method linked to a user (local password, Google, Facebook, etc.); a user can have several |
 | `Service` | A third-party service in the ecosystem, identified by its own ID and an API key |
@@ -168,7 +178,7 @@ A user's effective permissions are the sum of their direct permissions, permissi
 ## Use cases (`internal/application`)
 
 | Use case | Purpose |
-|---|---|
+| --- | --- |
 | `CreateUserUseCase` | Creates a user (without authentication) and rejects email addresses that are already in use |
 | `RegisterAuthMethodUseCase` | Adds an authentication method (local or OAuth) to an **existing** user |
 | `RegisterUserUseCase` | Combines the two above: creates a user **and** their first authentication method in one operation, with compensating deletion if the second step fails |
@@ -190,7 +200,7 @@ This specification documents the **actual current** state of the routes, includi
 ## HTTP endpoints
 
 | Method | Route | Description | Authentication |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `GET` | `/health` | Check that the server is responding | None |
 | `GET` | `/docs` | Swagger UI documentation | None |
 | `GET` | `/openapi.yaml` | Raw OpenAPI specification | None |
@@ -229,6 +239,7 @@ This specification documents the **actual current** state of the routes, includi
 **"Self-or-permission" authorization**: for routes marked this way, a user can always act on their own account. Acting on another user's account requires the listed permission — typically granted through the `admin` role, which is seeded automatically by migration `000013` (see the next section). The `/services`, `/permissions`, `/roles`, and `/groups` routes do not have this exception: these entities have no concept of "self".
 
 **Three distinct mechanisms that are never interchangeable**:
+
 - Third-party services → `X-API-Key: <key>` (permanent key until rotated)
 - Users → `Authorization: Bearer <token>` (session token, expires after 24 hours or after `/auth/logout`)
 - Permissions → resolved through `AuthorizationService`; the **same** mechanism protects this service's routes AND answers third-party services querying a user's permissions
@@ -246,6 +257,7 @@ This runs a direct SQL query against the database. There is deliberately **no HT
 **Safeguard**: `admin` must always have *all* permissions defined by the application (`application.AllPermissionKeys` in `authorization_policy.go`). An integration test (`TestAdminRole_HasAllApplicationPermissions`) checks this invariant against the real database on every `make test-integration` run. If a new permission is added in code without a corresponding migration granting it to `admin`, the test fails rather than allowing a silent regression (an admin losing access to a feature without anyone noticing until production).
 
 **End-to-end usage example**:
+
 ```bash
 # 1. Create a user with a password in a single request
 # (provider omitted -- "local" is the default)
