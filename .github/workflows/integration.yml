@@ -1,0 +1,62 @@
+name: Integration tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: Integration tests (Postgres)
+    runs-on: ubuntu-latest
+
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_USER: usagers
+      DB_PASSWORD: usagers_pwd
+      DB_NAME: usagers_db
+      DB_SSLMODE: disable
+
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: usagers
+          POSTGRES_PASSWORD: usagers_pwd
+          POSTGRES_DB: usagers_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U usagers -d usagers_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install golang-migrate
+        run: go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@v4.18.1
+
+      - name: Apply migrations
+        run: |
+          migrate \
+            -path migrations \
+            -database "postgres://${DB_USER}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=${DB_SSLMODE}" \
+            up
+
+      - name: Integration tests
+        run: go test -tags=integration -count=1 ./...
