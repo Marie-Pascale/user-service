@@ -19,7 +19,7 @@ info:
   version: 0.12.0
 
 servers:
-- url: http://localhost:8080
+- url: /
   description: Local development environment (docker compose)
 
 tags:
@@ -39,6 +39,7 @@ tags:
 paths:
   /health:
     get:
+      operationId: checkHealth
       tags: [health]
       summary: Checks that the server is responding
       security: []
@@ -55,6 +56,7 @@ paths:
                     example: ok
   /users:
     post:
+      operationId: createUser
       tags:
       - users
       summary: Creates a user, with their first authentication method
@@ -93,6 +95,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     get:
+      operationId: listUsers
       tags:
       - users
       summary: Lists all users
@@ -117,6 +120,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/UserId'
     get:
+      operationId: getUser
       tags:
       - users
       summary: Retrieves a user by ID
@@ -138,6 +142,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: updateUser
       tags:
       - users
       summary: Updates a user's name and email
@@ -167,6 +172,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: deleteUser
       tags:
       - users
       summary: Deletes a user
@@ -187,6 +193,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/UserId'
     post:
+      operationId: changeUserPassword
       tags:
       - authentication
       summary: Sets a user's local password
@@ -220,6 +227,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/UserId'
     get:
+      operationId: getUserProfile
       tags:
       - permissions
       summary: Basic user information, for the authenticated service
@@ -248,6 +256,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/UserId'
     get:
+      operationId: getUserPermissions
       tags:
       - permissions
       summary: Effective permissions of a user, for the authenticated service
@@ -272,6 +281,7 @@ paths:
     parameters:
     - $ref: '#/components/parameters/UserId'
     get:
+      operationId: checkUserPermission
       tags:
       - permissions
       summary: Checks whether a user has a specific permission, for the authenticated
@@ -310,6 +320,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /auth/login:
     post:
+      operationId: login
       tags:
       - authentication
       summary: Password login
@@ -338,6 +349,7 @@ paths:
                 $ref: '#/components/schemas/Error'
   /auth/logout:
     post:
+      operationId: logout
       tags:
       - authentication
       summary: Revokes the current session
@@ -352,6 +364,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
   /me:
     get:
+      operationId: getCurrentUser
       tags:
       - users
       summary: Profile of the currently connected user
@@ -369,6 +382,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
   /services:
     post:
+      operationId: createService
       tags:
       - services
       summary: Creates a third-party ecosystem service
@@ -397,6 +411,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     get:
+      operationId: listServices
       tags:
       - services
       summary: Lists all third-party services
@@ -426,6 +441,7 @@ paths:
         type: string
         format: uuid
     get:
+      operationId: getService
       tags:
       - services
       summary: Retrieves a service by ID
@@ -447,6 +463,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: updateService
       tags:
       - services
       summary: Modifies a service's name and description
@@ -476,6 +493,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: deleteService
       tags:
       - services
       summary: Deletes a service
@@ -493,6 +511,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /services/{id}/rotate-key:
     post:
+      operationId: rotateServiceKey
       tags:
       - services
       summary: Rotates a service's API key, invalidating the old one immediately
@@ -522,6 +541,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /permissions:
     post:
+      operationId: createPermission
       tags:
       - rbac
       summary: Creates a permission
@@ -548,6 +568,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     get:
+      operationId: listPermissions
       tags:
       - rbac
       summary: Lists the permissions of a service
@@ -579,6 +600,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
   /permissions/self:
     post:
+      operationId: assignPermissionToSelf
       tags:
       - permissions
       summary: A third-party service registers one of its permissions
@@ -627,6 +649,7 @@ paths:
         type: string
         format: uuid
     get:
+      operationId: getPermission
       tags:
       - rbac
       summary: Retrieves a permission by ID
@@ -646,6 +669,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: deletePermission
       tags:
       - rbac
       summary: Deletes a permission
@@ -662,6 +686,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /roles:
     post:
+      operationId: createRole
       tags:
       - rbac
       summary: Creates a role
@@ -688,6 +713,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     get:
+      operationId: listRoles
       tags:
       - rbac
       summary: Lists all roles
@@ -715,6 +741,7 @@ paths:
         type: string
         format: uuid
     get:
+      operationId: getRole
       tags:
       - rbac
       summary: Retrieves a role by ID (with its permissions)
@@ -734,6 +761,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: updateRole
       tags:
       - rbac
       summary: Modifies a role's name and description
@@ -763,6 +791,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: deleteRole
       tags:
       - rbac
       summary: Deletes a role
@@ -779,6 +808,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /roles/{id}/permissions:
     post:
+      operationId: addPermissionToRole
       tags:
       - rbac
       summary: Grants a permission to a role
@@ -818,6 +848,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /roles/{id}/permissions/{permissionId}:
     delete:
+      operationId: removePermissionFromRole
       tags:
       - rbac
       summary: Revokes a permission from a role
@@ -845,6 +876,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
   /groups:
     post:
+      operationId: createGroup
       tags:
       - rbac
       summary: Creates a group
@@ -871,6 +903,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     get:
+      operationId: listGroups
       tags:
       - rbac
       summary: Lists all groups
@@ -898,6 +931,7 @@ paths:
         type: string
         format: uuid
     get:
+      operationId: getGroup
       tags:
       - rbac
       summary: Retrieves a group by ID (members + roles)
@@ -917,6 +951,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     put:
+      operationId: updateGroup
       tags:
       - rbac
       summary: Modifies a group's name and description
@@ -946,6 +981,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     delete:
+      operationId: deleteGroup
       tags:
       - rbac
       summary: Deletes a group
@@ -962,6 +998,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /groups/{id}/members:
     post:
+      operationId: addGroupMember
       tags:
       - rbac
       summary: Adds a member to the group
@@ -1001,6 +1038,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /groups/{id}/members/{userId}:
     delete:
+      operationId: removeGroupMember
       tags:
       - rbac
       summary: Removes a member from the group
@@ -1028,6 +1066,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
   /groups/{id}/roles:
     post:
+      operationId: assignRoleToGroup
       tags:
       - rbac
       summary: Assigns a role to the group (inherited by all its members)

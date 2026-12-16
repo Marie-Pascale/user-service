@@ -21,7 +21,7 @@ info:
   version: "0.12.0"
 
 servers:
-  - url: http://localhost:8080
+  - url: /
     description: Environnement de developpement local (docker compose)
 
 tags:
@@ -41,6 +41,7 @@ tags:
 paths:
   /health:
     get:
+      operationId: checkHealth
       tags: [sante]
       summary: Verifie que le serveur repond
       security: []
@@ -58,6 +59,7 @@ paths:
 
   /users:
     post:
+      operationId: createUser
       tags: [usagers]
       summary: Cree un usager, avec sa premiere methode d'authentification
       description: >
@@ -96,6 +98,7 @@ paths:
                 $ref: "#/components/schemas/Error"
 
     get:
+      operationId: listUsers
       tags: [usagers]
       summary: Liste tous les usagers
       description: Requiert la permission `users:read:any` (typiquement via le role admin).
@@ -119,6 +122,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/UserId"
     get:
+      operationId: getUser
       tags: [usagers]
       summary: Recupere un usager par ID
       description: >
@@ -141,6 +145,7 @@ paths:
           $ref: "#/components/responses/NotFound"
 
     put:
+      operationId: updateUser
       tags: [usagers]
       summary: Met a jour le nom et le courriel d'un usager
       description: >
@@ -171,6 +176,7 @@ paths:
           $ref: "#/components/responses/NotFound"
 
     delete:
+      operationId: deleteUser
       tags: [usagers]
       summary: Supprime un usager
       description: >
@@ -192,6 +198,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/UserId"
     post:
+      operationId: changeUserPassword
       tags: [authentification]
       summary: Definit le mot de passe local d'un usager
       description: >
@@ -226,6 +233,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/UserId"
     get:
+      operationId: getUserProfile
       tags: [permissions]
       summary: Informations de base d'un usager, pour le service authentifie
       description: >
@@ -257,6 +265,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/UserId"
     get:
+      operationId: getUserPermissions
       tags: [permissions]
       summary: Permissions effectives d'un usager, pour le service authentifie
       description: >
@@ -282,6 +291,7 @@ paths:
     parameters:
       - $ref: "#/components/parameters/UserId"
     get:
+      operationId: checkUserPermission
       tags: [permissions]
       summary: Verifie si un usager a UNE permission precise, pour le service authentifie
       description: >
@@ -321,6 +331,7 @@ paths:
 
   /auth/login:
     post:
+      operationId: login
       tags: [authentification]
       summary: Connexion par mot de passe
       description: Verifie les identifiants et cree une nouvelle session.
@@ -349,6 +360,7 @@ paths:
 
   /auth/logout:
     post:
+      operationId: logout
       tags: [authentification]
       summary: Revoque la session courante
       description: >
@@ -364,6 +376,7 @@ paths:
 
   /me:
     get:
+      operationId: getCurrentUser
       tags: [usagers]
       summary: Profil de l'usager actuellement connecte
       description: L'ID de l'usager vient de la session, jamais d'un parametre d'URL.
@@ -381,6 +394,7 @@ paths:
 
   /services:
     post:
+      operationId: createService
       tags: [services]
       summary: Cree un service tiers de l'ecosysteme
       description: >
@@ -410,6 +424,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
     get:
+      operationId: listServices
       tags: [services]
       summary: Liste tous les services tiers
       description: Requiert la permission `services:manage`. Ne retourne jamais la cle API (meme hachee).
@@ -438,6 +453,7 @@ paths:
           type: string
           format: uuid
     get:
+      operationId: getService
       tags: [services]
       summary: Recupere un service par ID
       description: Requiert la permission `services:manage`. Ne retourne jamais la cle API (meme hachee).
@@ -457,6 +473,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     put:
+      operationId: updateService
       tags: [services]
       summary: Modifie le nom et la description d'un service
       description: Requiert la permission `services:manage`. Ne modifie jamais la cle API -- voir POST /services/{id}/rotate-key pour ca.
@@ -484,6 +501,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deleteService
       tags: [services]
       summary: Supprime un service
       description: Requiert la permission `services:manage`.
@@ -501,6 +519,7 @@ paths:
 
   /services/{id}/rotate-key:
     post:
+      operationId: rotateServiceKey
       tags: [services]
       summary: Fait pivoter la cle API d'un service, invalidant l'ancienne immediatement
       description: >
@@ -531,6 +550,7 @@ paths:
 
   /permissions:
     post:
+      operationId: createPermission
       tags: [rbac]
       summary: Cree une permission
       description: Requiert la permission `permissions:manage`.
@@ -557,6 +577,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
     get:
+      operationId: listPermissions
       tags: [rbac]
       summary: Liste les permissions d'un service
       description: Requiert la permission `permissions:manage`. Le parametre `service_id` est obligatoire.
@@ -587,6 +608,7 @@ paths:
 
   /permissions/self:
     post:
+      operationId: assignPermissionToSelf
       tags: [permissions]
       summary: Un service tiers enregistre lui-meme une de ses permissions
       description: >
@@ -636,6 +658,7 @@ paths:
           type: string
           format: uuid
     get:
+      operationId: getPermission
       tags: [rbac]
       summary: Recupere une permission par ID
       security:
@@ -654,6 +677,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deletePermission
       tags: [rbac]
       summary: Supprime une permission
       security:
@@ -670,6 +694,7 @@ paths:
 
   /roles:
     post:
+      operationId: createRole
       tags: [rbac]
       summary: Cree un role
       description: Requiert la permission `roles:manage`.
@@ -696,6 +721,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
     get:
+      operationId: listRoles
       tags: [rbac]
       summary: Liste tous les roles
       security:
@@ -723,6 +749,7 @@ paths:
           type: string
           format: uuid
     get:
+      operationId: getRole
       tags: [rbac]
       summary: Recupere un role par ID (avec ses permissions)
       security:
@@ -741,6 +768,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     put:
+      operationId: updateRole
       tags: [rbac]
       summary: Modifie le nom et la description d'un role
       description: Requiert la permission `roles:manage`. Ne modifie jamais PermissionIDs -- voir POST/DELETE /roles/{id}/permissions pour ca.
@@ -768,6 +796,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deleteRole
       tags: [rbac]
       summary: Supprime un role
       security:
@@ -784,6 +813,7 @@ paths:
 
   /roles/{id}/permissions:
     post:
+      operationId: addPermissionToRole
       tags: [rbac]
       summary: Accorde une permission a un role
       security:
@@ -822,6 +852,7 @@ paths:
 
   /roles/{id}/permissions/{permissionId}:
     delete:
+      operationId: removePermissionFromRole
       tags: [rbac]
       summary: Revoque une permission d'un role
       security:
@@ -849,6 +880,7 @@ paths:
 
   /groups:
     post:
+      operationId: createGroup
       tags: [rbac]
       summary: Cree un groupe
       description: Requiert la permission `groups:manage`.
@@ -875,6 +907,7 @@ paths:
           $ref: "#/components/responses/Forbidden"
 
     get:
+      operationId: listGroups
       tags: [rbac]
       summary: Liste tous les groupes
       security:
@@ -902,6 +935,7 @@ paths:
           type: string
           format: uuid
     get:
+      operationId: getGroup
       tags: [rbac]
       summary: Recupere un groupe par ID (membres + roles)
       security:
@@ -920,6 +954,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     put:
+      operationId: updateGroup
       tags: [rbac]
       summary: Modifie le nom et la description d'un groupe
       description: Requiert la permission `groups:manage`. Ne modifie jamais les membres ni les roles -- voir les sous-routes /members et /roles pour ca.
@@ -947,6 +982,7 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
+      operationId: deleteGroup
       tags: [rbac]
       summary: Supprime un groupe
       security:
@@ -963,6 +999,7 @@ paths:
 
   /groups/{id}/members:
     post:
+      operationId: addGroupMember
       tags: [rbac]
       summary: Ajoute un membre au groupe
       security:
@@ -1001,6 +1038,7 @@ paths:
 
   /groups/{id}/members/{userId}:
     delete:
+      operationId: removeGroupMember
       tags: [rbac]
       summary: Retire un membre du groupe
       security:
@@ -1028,6 +1066,7 @@ paths:
 
   /groups/{id}/roles:
     post:
+      operationId: assignRoleToGroup
       tags: [rbac]
       summary: Assigne un role au groupe (herite par tous ses membres)
       security:

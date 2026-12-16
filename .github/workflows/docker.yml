@@ -1,0 +1,61 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint all Dockerfiles and validate docker compose files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Hadolint (Dockerfile best practices)
+        run: |
+          for f in Dockerfile Dockerfile.prod loadtest/Dockerfile; do
+            echo "::group::hadolint $f"
+            docker run --rm -i hadolint/hadolint hadolint --failure-threshold warning - < "$f"
+            echo "::endgroup::"
+          done
+
+      - name: Validate docker-compose.yml (profile tools included)
+        run: docker compose --profile tools config --quiet
+
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api (Dockerfile)
+            context: .
+            file: Dockerfile
+          - name: api (Dockerfile.prod)
+            context: .
+            file: Dockerfile.prod
+          - name: loadtest
+            context: ./loadtest
+            file: loadtest/Dockerfile
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Construire l'image (sans la publier)
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: false
+          cache-from: type=gha,scope=${{ matrix.file }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.file }}

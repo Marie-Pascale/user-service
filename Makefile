@@ -1,4 +1,4 @@
-.PHONY: help test test-verbose test-integration coverage race bench load-test-health up rebuild down ensure-up shell mod-tidy grant-admin clean-db
+.PHONY: help test test-verbose test-integration coverage race bench load-test-health up rebuild down ensure-up shell mod-tidy grant-admin clean-db docker-lint docker-build-prod
 
 .DEFAULT_GOAL := help
 
@@ -101,3 +101,16 @@ lint: ## Launch linter golangci-lint
 
 vulncheck: ## Check for known vulnerabilities (govulncheck)
 	docker run --rm -v "$(PWD)":/app -w /app golang:1.26 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+openapi-lint: ## Validate OpenAPI specs (Redocly)
+	docker run --rm -v "$(PWD)":/spec -w /spec redocly/cli lint --extends minimal openapi*.yaml
+
+docker-lint: ## Dockerfile linting (hadolint) and Compose validation
+	@for f in Dockerfile Dockerfile.prod loadtest/Dockerfile; do \
+	  echo "==> hadolint $$f"; \
+	  docker run --rm -i hadolint/hadolint hadolint --failure-threshold warning - < $$f || exit 1; \
+	done
+	docker compose --profile tools config --quiet
+
+docker-build-prod: ## Build production image (test only, not pushed to registry)
+	docker build -f Dockerfile.prod -t usagers-api:prod-test .
