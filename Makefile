@@ -101,3 +101,6 @@ lint: ## Launch linter golangci-lint
 
 vulncheck: ## Check for known vulnerabilities (govulncheck)
 	docker run --rm -v "$(PWD)":/app -w /app golang:1.26 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+openapi-lint: ## Valide les specs OpenAPI (Redocly)
+	docker run --rm -v "$(PWD)":/spec -w /spec redocly/cli lint --extends minimal openapi*.yaml
