@@ -23,9 +23,9 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          check-latest: true
           cache: true
 
       - uses: golangci/golangci-lint-action@v9
         with:
           version: latest
-          only-new-issues: true
