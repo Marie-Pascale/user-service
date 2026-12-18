@@ -2,6 +2,8 @@ module user-service
 
 go 1.26.0
 
+toolchain go1.26.12
+
 require (
 	github.com/jackc/pgx/v5 v5.13.0
 	golang.org/x/crypto v0.61.0
